@@ -11,7 +11,12 @@ interface Plan {
 }
 
 export function plan(observation: NpcObservation, estimates: readonly Estimate[],
-    policy?: { downsideWeight: number; maximumAllocation: number }): Action
+    policy?: {
+        downsideWeight: number;
+        maximumAllocation: number;
+        firstPlaceWeight?: number;
+        quarterLots?: boolean;
+    }): Action
 {
     const initialWealth = wealth(observation);
     const self = observation.players.find((seat) => seat.id === observation.selfId)!;
@@ -35,11 +40,18 @@ export function plan(observation: NpcObservation, estimates: readonly Estimate[]
         }),
     );
 
+    const winBonus = final ? (policy?.firstPlaceWeight ?? 0) * initialWealth : 0;
+    const rivals = winBonus ? observation.players.filter((seat) => seat.id !== observation.selfId) : [];
+    const leadingRival = winBonus ? Array.from({ length: scenarioCount }, (_, index) =>
+        Math.max(...rivals.map((seat) => seat.holdings.reduce((value, { stockKey, quantity }) =>
+            value + quantity * (samplePrices.get(stockKey)?.[index] ?? 0), seat.cash)))) : [];
+
     const evaluate = (market: Market) =>
     {
         const seat = market.players.find((item) => item.id === market.selfId)!;
         let sum = 0;
         let downside = 0;
+        let wins = 0;
         for (let index = 0; index < scenarioCount; index++)
         {
             let value = seat.cash;
@@ -50,9 +62,13 @@ export function plan(observation: NpcObservation, estimates: readonly Estimate[]
 
             sum += value;
             downside += Math.min(0, value - initialWealth) ** 2;
+            if (winBonus)
+            {
+                wins += value > leadingRival[index] ? 1 : value === leadingRival[index] ? 0.5 : 0;
+            }
         }
 
-        return sum / scenarioCount - risk * Math.sqrt(downside / scenarioCount);
+        return (sum + wins * winBonus) / scenarioCount - risk * Math.sqrt(downside / scenarioCount);
     };
 
     let beam: Plan[] = [{ market: observation, actions: [], score: evaluate(observation) }];
@@ -88,7 +104,17 @@ export function plan(observation: NpcObservation, estimates: readonly Estimate[]
                     );
                     if (options.length > 0)
                     {
-                        candidates.push(options.at(-1)!, options[Math.floor(options.length / 2)]);
+                        const maximum = options.at(-1)!;
+                        const half = options[Math.floor(options.length / 2)];
+                        if (policy?.quarterLots)
+                        {
+                            candidates.push(...new Set([maximum, half, options[Math.floor(options.length / 4)],
+                                options[Math.floor(options.length * 0.75)]]));
+                        }
+                        else
+                        {
+                            candidates.push(maximum, half);
+                        }
                     }
                 }
             }

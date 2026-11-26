@@ -2,7 +2,7 @@ import type { Pack } from "../../../shared/packs";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
-export type PersonalityId = "frankie" | "casey" | "ada" | "felix" | "morgan" | "sophie" | "jamie";
+export type PersonalityId = "frankie" | "casey" | "ada" | "felix" | "morgan" | "sophie" | "jamie" | "luke";
 
 export type Action
     = | { readonly kind: "pass" }

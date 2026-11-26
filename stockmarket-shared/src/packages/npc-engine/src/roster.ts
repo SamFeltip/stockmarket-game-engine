@@ -47,4 +47,10 @@ export const roster: readonly {
         portrait: "/static/imgs/ian.jpg",
         tagline: "Every share has to earn its place.",
     },
+    {
+        id: "luke",
+        name: "Luke",
+        portrait: "/static/imgs/charles.jpg",
+        tagline: "A good position earns its keep.",
+    },
 ];
