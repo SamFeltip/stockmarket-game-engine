@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { GameEnvironment, npcAction, emptyMemory, roster } from "../src/index";
+import { GameEnvironment, npcAction, emptyMemory } from "../src/index";
 import type { NpcMemory } from "../src/index";
 
 // Hash the contents of every private decision view, action, returned memory and reason, plus final rewards.
@@ -14,6 +14,7 @@ const baselines = [
     { seed: 33, players: 5, periods: 7, steps: 121,
         hash: "bf1be7aaabd61f55b7325e7879985c4d108b9f93b4d36bae35ab6e21bdb2bbf5" },
 ];
+const originalProfiles = ["frankie", "casey", "ada", "felix", "morgan"] as const;
 
 for (const baseline of baselines) {
     void test(`preserves the ${baseline.players}-seat NPC game (seed ${baseline.seed})`, async () => {
@@ -39,7 +40,7 @@ for (const baseline of baselines) {
         while (result.decision) {
             const decision = result.decision;
             const index = decision.observation.players.findIndex((seat) => seat.id === decision.playerId);
-            const selected = npcAction(decision, { personality: roster[index % roster.length].id,
+            const selected = npcAction(decision, { personality: originalProfiles[index % originalProfiles.length],
                 difficulty: (["easy", "medium", "hard"] as const)[(index + seed) % 3] },
             memories.get(decision.playerId) ?? emptyMemory(), `${seed}:${steps}`);
             if (selected.action.kind === "rights-response") {

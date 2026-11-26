@@ -1,19 +1,21 @@
 # Set up the Stockmarket workspace
 
-Use Git, Node.js **22.18 or newer**, and npm. Keep the directories together: the web app imports TypeScript directly from the shared engine. There is no root `package.json`; install each package you need. PostgreSQL and Docker are only relevant to the archived Go application.
+Use Git, Node.js **22.18 or newer**, and npm. Keep the directories together because the web app imports TypeScript directly from the shared engine.
 
 ## Clone and update
 
 ```sh
-git clone --recurse-submodules https://github.com/SamFeltip/stockmarket-game-engine.git stockmarket
+git clone https://github.com/SamFeltip/stockmarket-game-engine.git stockmarket
 cd stockmarket
+git submodule update --init --recursive stockmarket-convex stockmarket-tv
+npm run setup
 ```
 
 All commands below run from this root unless shown in a subshell. For an existing clean checkout:
 
 ```sh
 git pull --ff-only
-git submodule update --init --recursive
+git submodule update --init --recursive stockmarket-convex stockmarket-tv
 ```
 
 The parent records compatible commits of the web, TV and legacy repositories. The web app's `shared-workspace.json` also records its required shared-code baseline; later parent commits may change documentation without changing that baseline. Submodules initially have detached HEADs; create a branch inside a submodule before editing it. Do not use `git submodule update --remote` to reproduce the workspace. Default branches are parent `main`, web `main`, TV `master`, and legacy `main`. Commit and push submodule changes in their own repositories first, then commit and push their updated pointers in the parent.
@@ -49,13 +51,12 @@ need no environment variables. Keep Convex server secrets on the selected deploy
 ## Web development
 
 ```sh
-npm ci --prefix stockmarket-convex
-(cd stockmarket-convex && npx convex dev --once)
+npm run dev
 ```
 
-On a fresh machine, Convex prompts for sign-in and project selection. Select the existing `stockmarket-convex` project if you have access, or create your own isolated development project. The CLI writes the deployment selection and `VITE_CONVEX_URL` to ignored `stockmarket-convex/.env.local`. Use the development deployment for local work.
+On a fresh machine, choose a local Convex deployment or select a cloud development project. The CLI writes the deployment selection and `VITE_CONVEX_URL` to ignored `stockmarket-convex/.env.local`.
 
-**Only for a new, unconfigured Convex deployment**, initialize password-auth signing keys:
+**Only for a new, unconfigured Convex deployment**, initialize password-auth signing keys in a second terminal while the backend is running:
 
 ```sh
 (cd stockmarket-convex && node scripts/init-auth.mjs)
@@ -63,17 +64,13 @@ On a fresh machine, Convex prompts for sign-in and project selection. Select the
 
 This sets `JWT_PRIVATE_KEY` and `JWKS` directly in Convex. Do not repeat it for an already configured deployment unless deliberately rotating its keys. Existing production keys are already configured. Keep environment files, deployment keys and signing material out of Git.
 
-Start both the Convex watcher and Vite frontend:
-
-```sh
-npm run dev --prefix stockmarket-convex
-```
-
-Open <http://127.0.0.1:5173>. Ctrl+C stops both. To run them in separate terminals, use `npm run backend --prefix stockmarket-convex` and `npm run dev:frontend --prefix stockmarket-convex`. Accounts and games are specific to the selected deployment; production accounts are not copied into development.
+The root command runs the Convex watcher and serves the phone app on <http://localhost:5173> and the TV app on <http://localhost:5174>. Both apps use the selected development backend. Ctrl+C stops the workspace. To run the web app by itself, use `npm run dev --prefix stockmarket-convex`. Accounts and games are specific to the selected deployment.
 
 ## TV browser development
 
-Set up the web/backend first, then:
+When using the root dev command, the TV app defaults its join QR code to `http://localhost:5173`. Set `VITE_PHONE_URL` in the command environment to use a LAN-reachable phone frontend. Physical devices also need a reachable Convex backend.
+
+For standalone TV development, set up the web/backend first, then:
 
 ```sh
 npm ci --prefix stockmarket-tv

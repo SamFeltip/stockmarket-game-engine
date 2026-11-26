@@ -11,9 +11,9 @@ function rows<T extends "games" | "players" | "playerInsights">(snapshot: Enviro
     return snapshot.store.rows.filter((row) => ids.has(row._id)) as unknown as Document_<T>[];
 }
 
-for (const players of [4, 6]) {
+for (const players of [2, 4, 6]) {
     void test(`plays complete ${players}-seat games with the shared NPCs and full retail rules`, async () => {
-        const env = await GameEnvironment.create({ seed: 718, players, periods: players === 4 ? 6 : 10 });
+        const env = await GameEnvironment.create({ seed: 718, players, periods: players === 6 ? 10 : 6 });
         const memories = new Map<string, NpcMemory>();
         let result = await env.current();
         let steps = 0;
@@ -30,7 +30,10 @@ for (const players of [4, 6]) {
         }
         assert.equal(result.finished, true);
         assert.ok(Object.values(result.rewards).every(Number.isFinite));
-        assert.ok(phases.has("suspension"));
+        assert.ok(phases.has("trading"));
+        if (players >= 4) {
+            assert.ok(phases.has("suspension"));
+        }
         const final = env.snapshot();
         assert.equal(rows(final, "games")[0].status, "finished");
         const seats = rows(final, "players");
@@ -122,7 +125,7 @@ void test("observations expose own cards but not the full hidden state", async (
 });
 
 void test("invalid configurations fail before a game starts", async () => {
-    for (const config of [{ seed: 1, players: 3 }, { seed: 1, periods: 2 }, { seed: NaN }]) {
+    for (const config of [{ seed: 1, players: 1 }, { seed: 1, periods: 2 }, { seed: NaN }]) {
         await assert.rejects(GameEnvironment.create(config));
     }
 });

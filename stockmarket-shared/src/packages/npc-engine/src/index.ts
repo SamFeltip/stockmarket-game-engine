@@ -8,6 +8,7 @@ import { ada, adaEasy } from "./personalities/ada";
 import { casey, caseyEasy } from "./personalities/casey";
 import { felix } from "./personalities/felix";
 import { morgan, morganEstimates } from "./personalities/morgan";
+import { sophie } from "./personalities/sophie";
 import { chooseChance } from "./chance";
 import { plan } from "./planning";
 import { franticTrade } from "./frantic";
@@ -28,7 +29,7 @@ export function decide(
 {
     const memory = updateMemory(observation, saved);
     const next = random(`${seed}:decisions`);
-    const estimates = estimate(observation, profile.difficulty === "hard", seed);
+    const estimates = estimate(observation, profile.difficulty === "hard" || profile.personality === "sophie", seed);
     const finish = (action: Decision["action"], reason: Decision["reason"]): Decision => ({
         action,
         nextMemory: memory,
@@ -39,6 +40,11 @@ export function decide(
     if (chance)
     {
         return finish(chance, "cards");
+    }
+
+    if (profile.personality === "sophie")
+    {
+        return finish(sophie(observation, morganEstimates(observation, profile, estimates, memory)), "targets");
     }
 
     if (observation.pack === "frantic")

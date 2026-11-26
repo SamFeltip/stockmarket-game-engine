@@ -1,0 +1,13 @@
+{
+  "name": "stockmarket-workspace",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "npm ci --prefix stockmarket-shared && npm ci --prefix stockmarket-ai && npm ci --prefix stockmarket-convex && npm ci --prefix stockmarket-tv",
+    "dev": "npm run dev:workspace --prefix stockmarket-convex",
+    "deploy": "npm run deploy --prefix stockmarket-convex",
+    "deploy:tv": "npm run deploy --prefix stockmarket-tv"
+  }
+}

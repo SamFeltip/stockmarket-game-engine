@@ -8,12 +8,12 @@ Environment configuration is documented by the [web repository](https://github.c
 
 The current frontend is <https://stockmarket.samfelton.com> (Pages alias <https://stockmarket-convex.pages.dev>), using <https://effervescent-flamingo-244.convex.cloud>.
 
-The deployment commands require access to the existing Convex project and Cloudflare Pages project. From `stockmarket-convex`, authenticate with `npx convex login` and `npx wrangler login` on a new machine; verify Cloudflare access with `npx wrangler whoami`. CLI configuration is local to the machine, not part of Git.
+The deployment commands require access to the existing Convex project and Cloudflare Pages project. From `stockmarket-convex`, authenticate with `npx convex login` and `npx wrangler login` on a new machine, then verify Cloudflare access with `npx wrangler whoami`. If you develop with anonymous local Convex, supply the production project's `CONVEX_DEPLOY_KEY` in the deployment command environment.
 
 From the workspace root:
 
 ```sh
-npm run deploy --prefix stockmarket-convex
+npm run deploy
 ```
 
 This runs all web quality checks, deploys Convex and rebuilds the frontend against the production backend URL, then uploads `dist` to the `stockmarket-convex` Pages project on branch `main`. Each step must pass before the next runs. Wrangler performs the existing Pages direct upload.
@@ -36,11 +36,17 @@ For validation without applying a backend deployment:
 
 Convex dry-run skips its build hook, so the explicit build is separate. Check live sign-in, lobby creation/joining, trading and period progression after publishing. [Release verification](RELEASE_VERIFICATION.md) records the previous automated and live checks and their limits.
 
-If configuring Git-connected Pages builds, use this parent repository with submodules initialized, root directory `stockmarket-convex`, output `dist`, and build command `npx convex deploy --cmd 'npm run build' --cmd-url-env-var-name VITE_CONVEX_URL`. Provide a production `CONVEX_DEPLOY_KEY` through hosting secrets. A checkout of the web repository alone lacks the shared engine. The existing direct-upload workflow does not require changing hosting configuration.
+## GitHub Actions
+
+[Deploy Stockmarket](.github/workflows/deploy.yml) runs on pushes to the parent repository's `main` branch. It checks out the pinned web app, runs the web quality checks, deploys Convex, and builds the frontend against the deployed backend. It can also be run manually from the Actions tab on `main`. For a change in the web submodule, push the submodule commit first and then push the updated pin in the parent.
+
+Set `CONVEX_DEPLOY_KEY` in the parent repository's GitHub Actions secrets using a production deploy key from the existing Convex deployment. To publish the frontend in the same run, also set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` with Cloudflare Pages edit permissions for that account. The workflow uses the existing Pages direct upload.
 
 ## TV build
 
 Deploy compatible backend changes before distributing a TV update. Configure both TV environment URLs for the same intended backend and phone frontend, as described in [setup](SETUP.md#tv-browser-development). Environment changes require rebuilding the bundled assets.
+
+Run `npm run deploy:tv` from the workspace root to prepare signed TV store artifacts. The same command inside `stockmarket-tv` is `npm run deploy`. This requires the Android SDK, production URLs and existing release signing material. Submit the resulting APK and AAB through the respective stores.
 
 ```sh
 npm test --prefix stockmarket-tv

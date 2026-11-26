@@ -17,7 +17,7 @@ export async function launchGame(context: MutationContext, game: Document_<"game
     const players = await members(context, game._id);
     if (players.length < minimumPlayers)
     {
-        fail("At least four players are required");
+        fail(`At least ${minimumPlayers} players are required`);
     }
 
     const periods = gamePeriodCount(game);

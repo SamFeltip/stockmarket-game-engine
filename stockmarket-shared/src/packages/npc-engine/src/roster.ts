@@ -35,4 +35,10 @@ export const roster: readonly {
         portrait: "/static/imgs/5profile.png",
         tagline: "Every move has a price.",
     },
+    {
+        id: "sophie",
+        name: "Sophie Stakes It All",
+        portrait: "/static/imgs/aiony.jpg",
+        tagline: "Find the safest bet, then stake the lot.",
+    },
 ];

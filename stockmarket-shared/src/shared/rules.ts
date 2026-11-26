@@ -15,7 +15,7 @@ export function sharesAvailable(players: readonly { holdings: readonly { stockKe
 
 export const gameLengths = [6, 7, 8, 9, 10];
 
-export const minimumPlayers = 4;
+export const minimumPlayers = 2;
 
 export function validGameLength(lastPeriod: number)
 {

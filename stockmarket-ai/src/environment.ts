@@ -57,7 +57,7 @@ export class GameEnvironment {
         };
     }
     static async create(config: EnvironmentConfig): Promise<GameEnvironment> {
-        const count = config.players ?? minimumPlayers;
+        const count = config.players ?? 4;
         const periods = config.periods ?? 6;
         if (!Number.isSafeInteger(count) || count < minimumPlayers || count > maximumPlayers) {
             throw new GameError("Invalid player roster");
