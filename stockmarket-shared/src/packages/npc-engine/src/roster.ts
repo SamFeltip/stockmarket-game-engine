@@ -41,4 +41,10 @@ export const roster: readonly {
         portrait: "/static/imgs/aiony.jpg",
         tagline: "Find the safest bet, then stake the lot.",
     },
+    {
+        id: "jamie",
+        name: "Jamie",
+        portrait: "/static/imgs/ian.jpg",
+        tagline: "Every share has to earn its place.",
+    },
 ];

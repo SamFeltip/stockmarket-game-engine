@@ -10,12 +10,13 @@ interface Plan {
     score: number;
 }
 
-export function plan(observation: NpcObservation, estimates: readonly Estimate[]): Action
+export function plan(observation: NpcObservation, estimates: readonly Estimate[],
+    policy?: { downsideWeight: number; maximumAllocation: number }): Action
 {
     const initialWealth = wealth(observation);
     const self = observation.players.find((seat) => seat.id === observation.selfId)!;
     const final = observation.period === observation.finalPeriod;
-    const risk = final ? (self.ranking === 1 ? 0.1 : 0.015) : 0.15;
+    const risk = policy?.downsideWeight ?? (final ? (self.ranking === 1 ? 0.1 : 0.015) : 0.15);
 
     const scenarioCount = estimates[0]?.outcomes.length ?? 1;
     const samplePrices = new Map(
@@ -74,7 +75,7 @@ export function plan(observation: NpcObservation, estimates: readonly Estimate[]
                 const positiveFraction
                     = estimate.outcomes.filter((value) => value > price.value).length
                       / estimate.outcomes.length;
-                const cap = final && positiveFraction >= 0.9 ? 0.9 : 0.65;
+                const cap = policy?.maximumAllocation ?? (final && positiveFraction >= 0.9 ? 0.9 : 0.65);
                 for (const kind of ["buy", "sell"] as const)
                 {
                     const options = legal.filter(
