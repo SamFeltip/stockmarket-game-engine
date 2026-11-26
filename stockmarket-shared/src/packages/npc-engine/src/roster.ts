@@ -53,4 +53,10 @@ export const roster: readonly {
         portrait: "/static/imgs/charles.jpg",
         tagline: "A good position earns its keep.",
     },
+    {
+        id: "jane",
+        name: "Jane Gain",
+        portrait: "/static/imgs/jurica.jpg",
+        tagline: "Steady gains count.",
+    },
 ];

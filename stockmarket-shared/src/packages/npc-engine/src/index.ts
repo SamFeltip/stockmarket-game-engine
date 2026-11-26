@@ -11,6 +11,7 @@ import { morgan, morganEstimates } from "./personalities/morgan";
 import { sophie } from "./personalities/sophie";
 import { jamie } from "./personalities/jamie";
 import { luke } from "./personalities/luke";
+import { jane } from "./personalities/jane";
 import { chooseChance } from "./chance";
 import { plan } from "./planning";
 import { franticTrade } from "./frantic";
@@ -33,12 +34,20 @@ export function decide(
     const next = random(`${seed}:decisions`);
     const estimates = estimate(observation,
         profile.difficulty === "hard" || profile.personality === "sophie"
-        || profile.personality === "jamie" || profile.personality === "luke", seed);
+        || profile.personality === "jamie" || profile.personality === "luke" || profile.personality === "jane", seed);
     const finish = (action: Decision["action"], reason: Decision["reason"]): Decision => ({
         action,
         nextMemory: memory,
         reason: action.kind === "pass" ? "retain-cash" : reason,
     });
+
+    if (profile.personality === "jane")
+    {
+        const forecast = observation.pack === "frantic" ? estimates : morganEstimates(observation, profile, estimates, memory);
+        const action = jane(observation, forecast);
+
+        return finish(action, "insightId" in action ? "cards" : "plan");
+    }
 
     const chance = chooseChance(observation);
     if (chance)

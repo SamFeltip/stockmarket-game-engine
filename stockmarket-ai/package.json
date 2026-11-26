@@ -10,6 +10,7 @@
     "test": "node --experimental-strip-types --import ./register.mjs --test tests/*.test.ts",
     "simulate:jamie": "node --experimental-strip-types --import ./register.mjs scripts/simulate-jamie.ts",
     "simulate:luke": "node --experimental-strip-types --import ./register.mjs scripts/simulate-jamie.ts --luke",
+    "simulate:jane": "node --experimental-strip-types --import ./register.mjs scripts/simulate-jamie.ts --jane",
     "check": "tsc --noEmit"
   },
   "devDependencies": {

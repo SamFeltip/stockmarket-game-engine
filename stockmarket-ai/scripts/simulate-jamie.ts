@@ -16,22 +16,30 @@ const lukeMatchups: Record<string, PersonalityId[]> = {
     "Frantic four": ["jamie", "ada", "sophie"],
     "Tech four": ["jamie", "ada", "felix"],
 };
-const lukeMode = process.argv[2] === "--luke";
-const [firstSeed, seedsPerMatchup, ...focusProfiles] = process.argv.slice(lukeMode ? 3 : 2);
+const janeMatchups: Record<string, PersonalityId[]> = {
+    "Classic concentrated": ["jamie", "luke", "felix"],
+    "Classic mixed": ["luke", "sophie", "ada"],
+    "Classic six with Jamie and Luke": ["jamie", "luke", "sophie", "morgan", "ada"],
+    "Frantic with Jamie and Ada": ["jamie", "ada", "luke"],
+    "Tech with Jamie and Felix": ["jamie", "felix", "ada"],
+};
+const mode = process.argv[2];
+const matchups = mode === "--jane" ? janeMatchups : mode === "--luke" ? lukeMatchups : jamieMatchups;
+const [firstSeed, seedsPerMatchup, ...focusProfiles] = process.argv.slice(matchups === jamieMatchups ? 2 : 3);
 const start = Number(firstSeed);
 const count = Number(seedsPerMatchup);
 const entries = focusProfiles as PersonalityId[];
 if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(start + count)
     || entries.length === 0 || entries.some((id) => !roster.some((entry) => entry.id === id))) {
-    throw new Error("Usage: npm run simulate:jamie -- [--luke] <first seed> <seeds per matchup> <focus personalities...>");
+    throw new Error("Usage: npm run simulate:jamie -- [--luke|--jane] <first seed> <seeds per matchup> <focus personalities...>");
 }
 
-for (const [matchup, opponents] of Object.entries(lukeMode ? lukeMatchups : jamieMatchups)) {
+for (const [matchup, opponents] of Object.entries(matchups)) {
     const pack: Pack | undefined = matchup.startsWith("Frantic") ? "frantic" : matchup.startsWith("Tech") ? "tech" : undefined;
     for (const personality of entries) {
         for (let seed = start; seed < start + count; seed++) {
             const environment = await GameEnvironment.create({
-                seed, players: opponents.length + 1, periods: lukeMode ? 6 : 6 + seed % 5, pack,
+                seed, players: opponents.length + 1, periods: matchups === lukeMatchups ? 6 : 6 + seed % 5, pack,
             });
             let result = await environment.current();
             const seats = result.decision!.observation.players;
