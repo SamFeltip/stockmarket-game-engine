@@ -51,7 +51,8 @@ export interface Tables {
         action: Action | { kind: "government-loan"; insightId: Id<"playerInsights"> }
         | { kind: "debenture"; insightId: Id<"playerInsights">; stockKey: number };
         unitPrice?: number; rightsIssueId?: Id<"playerInsights"> };
-    periodSummaries: { gameId: Id<"games">; period: number; opening: Prices; settled: Prices; netWorth?: { playerId: Id<"players">; value: number; before?: number; cashChange?: number; stockValues?: number[] }[] };
+    periodSummaries: { gameId: Id<"games">; period: number; opening: Prices; settled: Prices; netWorth?: { playerId: Id<"players">; value: number; before?: number; cashChange?: number; stockValues?: number[];
+        stockQuotes?: { stockKey: number; before: number; after: number }[] }[] };
     feed: { gameId: Id<"games">; period: number; title: string; message: string; imageRoot: string; colour: string;
         debenturePayout?: number; redemptionName?: string; cashBonus?: number; stockKey?: number; quantity?: number;
         playerId?: Id<"players">; portfolio?: PortfolioMove; roleBefore?: CompanyRole; roleAfter?: CompanyRole; bargainRound?: number; chartPeriod?: number };

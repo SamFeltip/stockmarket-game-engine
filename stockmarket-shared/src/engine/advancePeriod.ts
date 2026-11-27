@@ -52,14 +52,17 @@ export async function advancePeriod(context: MutationContext, game: Document_<"g
             const openingQuotes = new Map(tradingPrices(game, seat._id).map(({ stockKey, value }) => [stockKey, value]));
             const settledQuotes = new Map(tradingPrices(finalMarket, seat._id).map(({ stockKey, value }) => [stockKey, value]));
             let worth = before;
-            const stockValues = revealKeys.map((key) =>
+            const stockQuotes = revealKeys.map((stockKey) => ({
+                stockKey, before: openingQuotes.get(stockKey) ?? 0, after: settledQuotes.get(stockKey) ?? 0,
+            }));
+            const stockValues = stockQuotes.map(({ stockKey, before, after }) =>
             {
-                worth += sharesHeld(player, key) * ((settledQuotes.get(key) ?? 0) - (openingQuotes.get(key) ?? 0));
+                worth += sharesHeld(player, stockKey) * (after - before);
                 return worth;
             });
 
             return { playerId: seat._id, value: netWorth(seat, finalMarket), before,
-                stockValues, cashChange: seat.cash - player.cash };
+                stockValues, stockQuotes, cashChange: seat.cash - player.cash };
         }) });
     const currentPeriod = finished ? game.currentPeriod : game.currentPeriod + 1;
     const priceHistory = [
