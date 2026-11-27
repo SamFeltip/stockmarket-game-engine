@@ -1,12 +1,12 @@
 import { deal } from "./dealing";
 import type { MutationContext, Document_ } from "./model";
-import { gameStocks, settlementInsights } from "./packRules";
+import { displayGameStocks, settlementInsights } from "./packRules";
 import { roundCash, roundPrices, roundPriceSteps } from "../shared/settlement";
 import { fail, feedItem, members, netWorth, roundInsights } from "./library";
 
 import { publicSeats } from "./legalActions";
 import { gamePeriodNumber, legacyTechRounds, techMarketSteps } from "../shared/packs";
-import { nextTradingSuspensions, pendingSuspensions } from "../shared/suspensions";
+import { nextTradingSuspensions, pendingSuspensions, sharesHeld, tradingPrices } from "../shared/suspensions";
 
 export async function advancePeriod(context: MutationContext, game: Document_<"games">, expectedPeriod: number)
 {
@@ -16,7 +16,8 @@ export async function advancePeriod(context: MutationContext, game: Document_<"g
     }
 
     const insights = await roundInsights(context, game);
-    const stocks = await gameStocks(context, game);
+    // Use the same company order as the web and TV reveal.
+    const stocks = await displayGameStocks(context, game);
     const holds = new Set(stocks.filter((stock) => stock.name === "Hold Stock Price").map((stock) => stock.key));
     if (insights.some((insight) => holds.has(insight.stockKey) && !insight.resolved))
     {
@@ -33,7 +34,9 @@ export async function advancePeriod(context: MutationContext, game: Document_<"g
     const prices = roundPrices(game.prices, effectiveInsights, stocks, game.suspended);
     const tradingSuspensions = nextTradingSuspensions(game, players);
     const settledPlayers = players.map((seat) => ({ ...seat, cash: roundCash(seat, insights, stocks) }));
-    const rankings = publicSeats(settledPlayers, { prices, tradingSuspensions });
+    const finalMarket = { prices, tradingSuspensions };
+    const revealKeys = stocks.filter((stock) => stock.display).map(({ key }) => key);
+    const rankings = publicSeats(settledPlayers, finalMarket);
     for (const seat of settledPlayers)
     {
         await context.db.patch(seat._id, { cash: seat.cash,
@@ -42,10 +45,22 @@ export async function advancePeriod(context: MutationContext, game: Document_<"g
 
     const finished = game.currentPeriod >= game.periodCount;
     await context.db.insert("periodSummaries", { gameId: game._id, period: game.currentPeriod,
-        opening: game.prices, settled: prices, netWorth: settledPlayers.map((seat, index) => ({
-            playerId: seat._id, value: netWorth(seat, { prices, tradingSuspensions }),
-            before: netWorth(players[index], game), cashChange: seat.cash - players[index].cash,
-        })) });
+        opening: game.prices, settled: prices, netWorth: settledPlayers.map((seat, index) =>
+        {
+            const player = players[index];
+            const before = netWorth(player, game);
+            const openingQuotes = new Map(tradingPrices(game, seat._id).map(({ stockKey, value }) => [stockKey, value]));
+            const settledQuotes = new Map(tradingPrices(finalMarket, seat._id).map(({ stockKey, value }) => [stockKey, value]));
+            let worth = before;
+            const stockValues = revealKeys.map((key) =>
+            {
+                worth += sharesHeld(player, key) * ((settledQuotes.get(key) ?? 0) - (openingQuotes.get(key) ?? 0));
+                return worth;
+            });
+
+            return { playerId: seat._id, value: netWorth(seat, finalMarket), before,
+                stockValues, cashChange: seat.cash - player.cash };
+        }) });
     const currentPeriod = finished ? game.currentPeriod : game.currentPeriod + 1;
     const priceHistory = [
         ...game.priceHistory ?? [{ period: game.currentPeriod, prices: game.prices }],
