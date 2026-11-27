@@ -1,6 +1,6 @@
 import { gameStocks } from "./packRules";
 import type { MutationContext, Document_, Id } from "./model";
-import { fail, feedItem, members } from "./library";
+import { fail, feedItem, members, portfolioMove } from "./library";
 import { publicIdentity } from "./identity";
 import { rulesForPack } from "../shared/packs";
 import { hasTargetedSuspension, stockholders } from "../shared/suspensions";
@@ -92,7 +92,8 @@ export async function spendSuspension(context: MutationContext, game: Document_<
     await context.db.patch(card._id, { used: true, resolved: true });
     const display = await publicIdentity(context, owner);
 
-    await feedItem(context, game, display.name, message, display.profileRoot, "grey");
+    await feedItem(context, game, display.name, message, display.profileRoot, "grey", stock
+        ? { stockKey: stock.key, ...portfolioMove(game, owner, owner, "hold") } : {});
 
     return game;
 }

@@ -7,6 +7,12 @@ import type { CompanyRole } from "../shared/company-roles";
 // Platform-neutral IDs are structurally compatible with the live persistence adapter.
 export type Id<T extends string> = string & { __tableName: T };
 type Prices = { stockKey: number; value: number }[];
+export interface PortfolioMove {
+    turn: number;
+    before: number;
+    after: number;
+    chanceKind?: ChanceKind;
+}
 type Qualification = { stockKey: number; order: number }[];
 export interface Tables {
     games: {
@@ -45,10 +51,10 @@ export interface Tables {
         action: Action | { kind: "government-loan"; insightId: Id<"playerInsights"> }
         | { kind: "debenture"; insightId: Id<"playerInsights">; stockKey: number };
         unitPrice?: number; rightsIssueId?: Id<"playerInsights"> };
-    periodSummaries: { gameId: Id<"games">; period: number; opening: Prices; settled: Prices };
+    periodSummaries: { gameId: Id<"games">; period: number; opening: Prices; settled: Prices; netWorth?: { playerId: Id<"players">; value: number; before?: number; cashChange?: number }[] };
     feed: { gameId: Id<"games">; period: number; title: string; message: string; imageRoot: string; colour: string;
         debenturePayout?: number; redemptionName?: string; cashBonus?: number; stockKey?: number; quantity?: number;
-        roleBefore?: CompanyRole; roleAfter?: CompanyRole; bargainRound?: number; chartPeriod?: number };
+        playerId?: Id<"players">; portfolio?: PortfolioMove; roleBefore?: CompanyRole; roleAfter?: CompanyRole; bargainRound?: number; chartPeriod?: number };
 }
 export type Table = keyof Tables;
 export type Document_<T extends Table> = Tables[T] & { _id: Id<T>; _creationTime: number };

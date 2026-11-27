@@ -1,5 +1,6 @@
 import type { MutationContext, Document_, Id } from "./model";
-import { fail, members, roundInsights } from "./library";
+import { fail, feedItem, members, portfolioMove, roundInsights } from "./library";
+import { publicIdentity } from "./identity";
 import { pendingSuspensions } from "../shared/suspensions";
 export async function holdStock(context: MutationContext, game: Document_<"games">, player: Document_<"players">,
     insightId: Id<"playerInsights">, stockKey?: number)
@@ -31,6 +32,9 @@ export async function holdStock(context: MutationContext, game: Document_<"games
         }
 
         await context.db.patch(game._id, { suspended: [...new Set([...game.suspended, stockKey])] });
+        const display = await publicIdentity(context, player);
+        await feedItem(context, game, display.name, `held ${stock.name}’s price`, display.profileRoot, "grey",
+            { stockKey, ...portfolioMove(game, player, player, "hold") });
     }
 
     await context.db.patch(insightId, { resolved: true });

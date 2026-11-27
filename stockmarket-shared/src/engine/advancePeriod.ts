@@ -2,7 +2,7 @@ import { deal } from "./dealing";
 import type { MutationContext, Document_ } from "./model";
 import { gameStocks, settlementInsights } from "./packRules";
 import { roundCash, roundPrices, roundPriceSteps } from "../shared/settlement";
-import { fail, feedItem, members, roundInsights } from "./library";
+import { fail, feedItem, members, netWorth, roundInsights } from "./library";
 
 import { publicSeats } from "./legalActions";
 import { gamePeriodNumber, legacyTechRounds, techMarketSteps } from "../shared/packs";
@@ -40,10 +40,12 @@ export async function advancePeriod(context: MutationContext, game: Document_<"g
             periodStartRanking: rankings.find((item) => item.id === seat._id)!.ranking });
     }
 
-    await context.db.insert("periodSummaries", { gameId: game._id, period: game.currentPeriod,
-        opening: game.prices, settled: prices });
-
     const finished = game.currentPeriod >= game.periodCount;
+    await context.db.insert("periodSummaries", { gameId: game._id, period: game.currentPeriod,
+        opening: game.prices, settled: prices, netWorth: settledPlayers.map((seat, index) => ({
+            playerId: seat._id, value: netWorth(seat, { prices, tradingSuspensions }),
+            before: netWorth(players[index], game), cashChange: seat.cash - players[index].cash,
+        })) });
     const currentPeriod = finished ? game.currentPeriod : game.currentPeriod + 1;
     const priceHistory = [
         ...game.priceHistory ?? [{ period: game.currentPeriod, prices: game.prices }],

@@ -1,8 +1,8 @@
 import type { MutationContext, Document_, Id } from "./model";
 import { companyRoles, roleQualification, type CompanyRole } from "../shared/company-roles";
-import { bankruptcyBuyoutName, cashCardAward, chanceStockKey } from "../shared/chance-cards";
+import { bankruptcyBuyoutName, cashCardAward, chanceStockKey, type ChanceKind } from "../shared/chance-cards";
 import { transition, tradeError } from "../packages/game-contracts/src";
-import { fail, feedItem, members } from "./library";
+import { fail, feedItem, members, portfolioMove } from "./library";
 import { isCurrent } from "./seats";
 import { debentureInHand, debentureRuleFor, isStockRedemptionCard } from "../shared/debenture";
 import { debentureOffers, missingDebentureStock } from "./debenture";
@@ -41,6 +41,8 @@ export async function applyTurn(
     player = players.find((seat) => seat._id === player._id)!;
     const action = command.action;
     const market = marketFor(game, player, players);
+    let updatedPlayer = player;
+    let chanceKind: ChanceKind | undefined;
     let message = "passed their go";
     let roleBefore: CompanyRole | undefined;
     let roleAfter: CompanyRole | undefined;
@@ -61,7 +63,9 @@ export async function applyTurn(
 
         await context.db.patch(card._id, { used: true });
         cashBonus = award.amount;
-        await context.db.patch(player._id, { cash: player.cash + cashBonus });
+        updatedPlayer = { ...player, cash: player.cash + cashBonus };
+        chanceKind = card.chanceKind;
+        await context.db.patch(player._id, { cash: updatedPlayer.cash });
         message = award.message;
     }
     else if (action.kind === "debenture")
@@ -80,17 +84,18 @@ export async function applyTurn(
             fail(offer?.unavailableReason ?? missingDebentureStock(rule));
         }
 
-        const updated = { ...player, cash: player.cash + offer.amount,
+        updatedPlayer = { ...player, cash: player.cash + offer.amount,
             holdings: player.holdings.map((holding) => holding.stockKey === action.stockKey
                 ? { ...holding, quantity: 0 } : holding),
             chairmanSince: (player.chairmanSince ?? []).filter((item) => item.stockKey !== action.stockKey),
             directorSince: (player.directorSince ?? []).filter((item) => item.stockKey !== action.stockKey) };
 
         roleBefore = companyRoles(players, action.stockKey).find((role) => role.playerId === player._id)?.role;
-        roleAfter = companyRoles(players.map((seat) => seat._id === player._id ? updated : seat), action.stockKey)
+        roleAfter = companyRoles(players.map((seat) => seat._id === player._id ? updatedPlayer : seat), action.stockKey)
             .find((role) => role.playerId === player._id)?.role;
-        await context.db.patch(player._id, { cash: updated.cash, holdings: updated.holdings,
-            chairmanSince: updated.chairmanSince, directorSince: updated.directorSince });
+        chanceKind = card.chanceKind;
+        await context.db.patch(player._id, { cash: updatedPlayer.cash, holdings: updatedPlayer.holdings,
+            chairmanSince: updatedPlayer.chairmanSince, directorSince: updatedPlayer.directorSince });
         await context.db.patch(card._id, { used: true });
         const redemptionName = card.chanceKind === "bankruptcy-buyout" ? bankruptcyBuyoutName : undefined;
 
@@ -120,7 +125,7 @@ export async function applyTurn(
         const qualification = roleQualification(player, action.stockKey, after,
             game.currentPeriod * 100 + game.turn, roleBefore);
 
-        const updatedPlayer = { ...player, cash: updated.cash, holdings: [...updated.holdings], ...qualification };
+        updatedPlayer = { ...player, cash: updated.cash, holdings: [...updated.holdings], ...qualification };
 
         roleAfter = companyRoles(players.map((seat) => seat._id === player._id ? updatedPlayer : seat), action.stockKey)
             .find((role) => role.playerId === player._id)?.role;
@@ -155,7 +160,9 @@ export async function applyTurn(
         trade.bargainRound = Math.floor(game.turn / players.length) + 1;
     }
 
-    await feedItem(context, game, display.name, message, display.profileRoot, "", trade);
+    await feedItem(context, game, display.name, message, display.profileRoot, "", {
+        ...trade, ...(action.kind !== "pass" && portfolioMove(game, player, updatedPlayer, chanceKind)),
+    });
     await finishTurn(context, game, player, players);
 }
 

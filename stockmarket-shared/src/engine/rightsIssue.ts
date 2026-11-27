@@ -1,6 +1,6 @@
 import { gameStocks } from "./packRules";
 import type { MutationContext, Document_, Id } from "./model";
-import { members, fail, feedItem } from "./library";
+import { members, fail, feedItem, portfolioMove } from "./library";
 import { isCurrent } from "./seats";
 import { finishTurn } from "./commands";
 import { publicIdentity } from "./identity";
@@ -57,7 +57,8 @@ export async function activateRightsIssue(context: MutationContext, game: Docume
         actorPlayerId: player._id, action: { kind: "pass" }, rightsIssueId: card._id });
     await context.db.patch(card._id, { used: true, resolved: true });
 
-    await feedItem(context, game, display.name, `opened a Rights Issue for ${stock.name}`, display.profileRoot, "");
+    await feedItem(context, game, display.name, `opened a Rights Issue for ${stock.name}`, display.profileRoot, "",
+        { stockKey: stock.key, ...portfolioMove(game, player, player, "rights") });
 
     if (offers.length === 0)
     {
@@ -128,7 +129,8 @@ export async function purchase(context: MutationContext, game: Document_<"games"
             unitPrice, rightsIssueId: issue.insightId });
         await feedItem(context, game, display.name, `bought ${quantity} ${stock.name} shares in the Rights Issue`,
             display.profileRoot, "", { stockKey: issue.stockKey, quantity, roleBefore, roleAfter,
-                bargainRound: Math.floor(game.turn / seats.length) + 1 });
+                bargainRound: Math.floor(game.turn / seats.length) + 1,
+                ...portfolioMove(game, player, updated, "rights", issue.turn + (issue.index + 1) / (issue.offers.length + 1)) });
     }
     else
     {
