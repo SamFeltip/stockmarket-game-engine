@@ -1,7 +1,7 @@
 import { legalActions, transition } from "../../game-contracts/src";
 import type { Action, Market, NpcObservation } from "../../game-contracts/src";
 import type { Estimate } from "./estimate";
-import { planLimit } from "./difficulty";
+import { planLimit } from "./limits";
 import { wealth } from "./targets";
 
 interface Plan {

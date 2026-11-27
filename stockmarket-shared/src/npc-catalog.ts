@@ -1,3 +1,2 @@
-/** Public NPC identities and configuration choices; no strategy implementation. */
+/** Public NPC identities shared with the lobby. */
 export { roster } from "./packages/npc-engine/src/roster";
-export const npcDifficulties = ["easy", "medium", "hard"] as const;

@@ -22,7 +22,7 @@ for (const players of [2, 4, 6]) {
             const decision = result.decision;
             phases.add(decision.phase);
             const index = decision.observation.players.findIndex((seat) => seat.id === decision.playerId);
-            const selected = npcAction(decision, { personality: roster[index % roster.length].id, difficulty: "medium" },
+            const selected = npcAction(decision, { personality: roster[index % roster.length].id },
                 memories.get(decision.playerId) ?? emptyMemory(), `${718}:${decision.token}`);
             result = await env.step(selected.action, decision.token);
             memories.set(decision.playerId, selected.nextMemory);

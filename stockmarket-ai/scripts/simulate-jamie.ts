@@ -55,7 +55,7 @@ for (const [matchup, opponents] of Object.entries(matchups)) {
             const decisions: number[] = [];
             while (result.decision) {
                 const view = result.decision;
-                const profile: NpcProfile = { personality: assignments.get(view.playerId)!, difficulty: "hard" };
+                const profile: NpcProfile = { personality: assignments.get(view.playerId)! };
                 const before = performance.now();
                 const selected = npcAction(view, profile, memories.get(view.playerId) ?? emptyMemory(),
                     `Jamie:policy:${seed}:${view.observation.period}:${view.observation.turn}:${view.playerId}`);

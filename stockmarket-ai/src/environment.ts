@@ -77,7 +77,7 @@ export class GameEnvironment {
             code: "training", hostId, currentUserId: hostId, periodCount: periods - 1,
             currentPeriod: 0, turn: 0, status: "waiting", suspended: [], rulesVersion: 2,
             ...(config.pack && { pack: config.pack }),
-            npcDifficulty: "medium", rosterRevision: 0, prices, priceHistory: [{ period: 0, prices }],
+            rosterRevision: 0, prices, priceHistory: [{ period: 0, prices }],
         });
         for (let index = 0; index < count; index++) {
             const userId = index === 0 ? hostId

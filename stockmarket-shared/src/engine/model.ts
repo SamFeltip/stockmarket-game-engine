@@ -11,7 +11,7 @@ type Qualification = { stockKey: number; order: number }[];
 export interface Tables {
     games: {
         code: string; hostId?: Id<"users">; spectatorHostId?: Id<"users">; tvTokenHash?: string;
-        currentUserId?: Id<"users">; currentPlayerId?: Id<"players">; npcDifficulty?: NpcProfile["difficulty"];
+        currentUserId?: Id<"users">; currentPlayerId?: Id<"players">;
         rulesVersion?: number; rosterRevision?: number; catalogVersion?: string; tradeHistoryStart?: number;
         periodCount: number; currentPeriod: number; turn: number;
         pack?: Pack; techStart?: number; standardPeriodCount?: number; techPeriodCount?: number;
@@ -29,7 +29,7 @@ export interface Tables {
     players: {
         gameId: Id<"games">; userId?: Id<"users">;
         controller?: { kind: "human"; userId: Id<"users"> } | { kind: "npc"; personality: NpcProfile["personality"] };
-        npcDifficulty?: NpcProfile["difficulty"]; seatOrder?: number; periodStartRanking?: number;
+        seatOrder?: number; periodStartRanking?: number;
         cash: number; active: boolean; chairmanSince?: Qualification; directorSince?: Qualification;
         holdings: { stockKey: number; quantity: number }[];
     };

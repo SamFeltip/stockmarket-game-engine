@@ -1,6 +1,6 @@
 import type { Decision, Holding, NpcAction, NpcMemory, NpcObservation, NpcProfile, ReasonCode, StockPrice } from "../../game-contracts/src";
 import { decide, emptyMemory, isLegalProposal } from "./index";
-import { engineVersion, tuningVersion } from "./difficulty";
+import { engineVersion, tuningVersion } from "./limits";
 import { roster } from "./roster";
 import { random, shuffled } from "./random";
 import { rightsPurchase, suspensionChoice } from "./chance";

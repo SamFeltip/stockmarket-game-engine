@@ -1,7 +1,5 @@
 import type { Pack } from "../../../shared/packs";
 
-export type Difficulty = "easy" | "medium" | "hard";
-
 export type PersonalityId = "frankie" | "casey" | "ada" | "felix" | "morgan" | "sophie" | "jamie" | "luke" | "jane";
 
 export type Action
@@ -89,7 +87,6 @@ export interface NpcObservation extends Market {
 
 export interface NpcProfile {
     readonly personality: PersonalityId;
-    readonly difficulty: Difficulty;
 }
 
 export interface Credibility {

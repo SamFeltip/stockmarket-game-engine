@@ -28,7 +28,7 @@ policy itself remains outside the game engine.
 
 Live hosts use `src/npc.ts` as the NPC boundary. It builds turn inputs, chooses actions, checks
 policy compatibility and proposals, and owns default profiles, serialized policy state and
-fallback decisions. `src/npc-catalog.ts` exposes identity and difficulty metadata for UI and
+fallback decisions. `src/npc-catalog.ts` exposes identity metadata for UI and
 schema adapters. Hosts persist the returned state envelope without parsing its memory or
 assuming its version. Existing stored games and NPC memories keep their original formats.
 

@@ -1,7 +1,7 @@
 import { settledPrice } from "../../game-contracts/src";
 import type { NpcObservation } from "../../game-contracts/src";
 import { random } from "./random";
-import { sampleCount } from "./difficulty";
+import { sampleCount } from "./limits";
 export interface Estimate {
     stockKey: number;
     change: number;
@@ -16,21 +16,21 @@ export function ownSignal(observation: NpcObservation, key: number): number
         .reduce((sum, card) => sum + card.value, 0);
 }
 
-export function estimate(observation: NpcObservation, hard: boolean, seed: string): Estimate[]
+export function estimate(observation: NpcObservation, sampleUnseen: boolean, seed: string): Estimate[]
 {
     const ownIds = new Set(observation.ownInsights.map((card) => card.id));
     const pool = observation.catalog.filter((card) => !ownIds.has(card.id));
     const unseen = (observation.opponentDrawSize ?? 10) * (observation.players.length - 1);
-    if (hard && unseen > pool.length)
+    if (sampleUnseen && unseen > pool.length)
     {
         throw new Error("Catalog cannot supply unseen hands");
     }
 
     const next = random(`${seed}:outcomes`);
-    const samples = Array.from({ length: hard ? sampleCount : 1 }, () =>
+    const samples = Array.from({ length: sampleUnseen ? sampleCount : 1 }, () =>
     {
         const sums = new Map<number, number>();
-        if (hard)
+        if (sampleUnseen)
         {
             // Partial Fisher–Yates draws from the entire remaining multiset, without replacement.
             const cards = [...pool];
@@ -61,7 +61,7 @@ export function estimate(observation: NpcObservation, hard: boolean, seed: strin
 
         return {
             stockKey: price.stockKey,
-            change: hard ? mean - price.value : signal,
+            change: sampleUnseen ? mean - price.value : signal,
             spread,
             outcomes,
         };

@@ -37,7 +37,7 @@ for (const pack of ["frantic", "tech"] as const) {
         while (result.decision) {
             const view = result.decision;
             const index = view.observation.players.findIndex(({ id }) => id === view.playerId);
-            const selected = npcAction(view, { personality: profiles[index], difficulty: "hard" },
+            const selected = npcAction(view, { personality: profiles[index] },
                 memories.get(view.playerId) ?? emptyMemory(), view.token);
             memories.set(view.playerId, selected.nextMemory);
             result = await environment.step(selected.action, view.token);
