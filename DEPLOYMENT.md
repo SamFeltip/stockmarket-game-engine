@@ -40,7 +40,7 @@ Convex dry-run skips its build hook, so the explicit build is separate. Check li
 
 [Deploy Stockmarket](.github/workflows/deploy.yml) runs on pushes to the parent repository's `main` branch. It checks out the pinned web and TV apps for the web quality checks, deploys Convex, and builds the frontend against the deployed backend. It can also be run manually from the Actions tab on `main`. For a change in a submodule, push the submodule commit first and then push the updated pin in the parent.
 
-Set `CONVEX_DEPLOY_KEY` in the parent repository's GitHub Actions secrets using a production deploy key from the existing Convex deployment. To publish the frontend in the same run, also set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` with Cloudflare Pages edit permissions for that account. The workflow uses the existing Pages direct upload.
+Set `CONVEX_DEPLOY_KEY` in the parent repository's GitHub Actions secrets using a production deploy key from the existing Convex deployment. Also set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` with Cloudflare Pages edit permissions for that account. The workflow requires all three secrets before deploying and uses the existing Pages direct upload.
 
 ## TV build
 
