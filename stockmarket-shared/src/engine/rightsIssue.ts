@@ -131,7 +131,7 @@ export async function purchase(context: MutationContext, game: Document_<"games"
         await context.db.insert("gameActions", { gameId: game._id, period: game.currentPeriod, turn: game.turn,
             actorPlayerId: player._id, action: { kind: "buy", stockKey: issue.stockKey, quantity },
             unitPrice, rightsIssueId: issue.insightId, achievement: {
-                ...achievementPosition(game, updated), roleAfter,
+                allInStock: achievementPosition(game, updated).allInStock, roleAfter,
                 beforeWorth: move.portfolio.before, afterWorth: move.portfolio.after,
                 maxed: quantity === maxRightsPurchase(offer.maximum, player.cash, available, unitPrice),
                 roleLeaders: shareholdersAheadOfOfficers(seats.map((seat) => seat._id === player._id ? updated : seat), issue.stockKey),

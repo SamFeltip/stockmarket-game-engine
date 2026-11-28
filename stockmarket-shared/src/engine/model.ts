@@ -63,7 +63,7 @@ export interface Tables {
         achievement?: TradeAchievementEvidence };
     periodSummaries: { achievementForecasts?: { playerId: Id<"players">; down: number[]; bankrupt: number[] }[];
         unsuspended?: Prices;
-        gameId: Id<"games">; period: number; opening: Prices; settled: Prices; netWorth?: { playerId: Id<"players">; value: number; before?: number; cashChange?: number; stockValues?: number[];
+        gameId: Id<"games">; period: number; opening: Prices; settled: Prices; netWorth?: { playerId: Id<"players">; value: number; before?: number; cashChange?: number; stockValues?: number[]; cashAtClose?: boolean;
         stockQuotes?: { stockKey: number; before: number; after: number }[] }[] };
     feed: { gameId: Id<"games">; period: number; title: string; message: string; imageRoot: string; colour: string;
         debenturePayout?: number; redemptionName?: string; cashBonus?: number; stockKey?: number; quantity?: number;

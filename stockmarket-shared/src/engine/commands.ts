@@ -145,14 +145,14 @@ export async function applyTurn(
         ? shareholdersAheadOfOfficers(players.map((seat) => seat._id === player._id ? updatedPlayer : seat), action.stockKey)
         : [];
     const move = action.kind === "pass" ? undefined : portfolioMove(game, player, updatedPlayer, chanceKind);
-    const position = achievementPosition(game, updatedPlayer);
+    const { allInStock } = achievementPosition(game, updatedPlayer);
     await context.db.insert("gameActions", {
         gameId: game._id,
         period: game.currentPeriod,
         turn: game.turn,
         actorPlayerId: player._id,
         action, unitPrice, achievement: {
-            ...position, maxed, roleAfter,
+            allInStock, maxed, roleAfter,
             beforeWorth: move?.portfolio.before, afterWorth: move?.portfolio.after,
             roleLeaders: roleLeaders.length ? roleLeaders : undefined,
         },
@@ -182,7 +182,7 @@ export async function applyTurn(
     });
     await finishTurn(context, game, player, players);
 
-    return { game, player: updatedPlayer, cashOnly: position.cashOnly };
+    return { game, player: updatedPlayer };
 }
 
 /** Consume the initiating bargain only; Rights Issue responses never advance trading. */

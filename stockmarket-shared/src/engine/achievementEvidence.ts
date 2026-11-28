@@ -2,7 +2,7 @@ import type { Document_ } from "./model";
 import { companyRoles } from "../shared/company-roles";
 import { sharesHeld, tradingPrices } from "../shared/suspensions";
 
-export function achievementPosition(game: Document_<"games">, player: Document_<"players">)
+export function achievementPosition(game: Pick<Document_<"games">, "prices" | "tradingSuspensions">, player: Document_<"players">)
 {
     const valuedStocks = tradingPrices(game, player._id).filter(({ stockKey, value }) =>
         value > 0 && sharesHeld(player, stockKey) > 0);

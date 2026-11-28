@@ -1,3 +1,4 @@
+import { achievementPosition } from "./achievementEvidence";
 import { deal } from "./dealing";
 import type { MutationContext, Document_ } from "./model";
 import { displayGameStocks, settlementInsights } from "./packRules";
@@ -79,7 +80,7 @@ export async function advancePeriod(context: MutationContext, game: Document_<"g
             });
 
             return { playerId: seat._id, value: netWorth(seat, finalMarket), before,
-                stockValues, stockQuotes, cashChange: seat.cash - player.cash };
+                stockValues, stockQuotes, cashChange: seat.cash - player.cash, cashAtClose: achievementPosition(finalMarket, seat).cashOnly };
         }) });
     const currentPeriod = finished ? game.currentPeriod : game.currentPeriod + 1;
     const priceHistory = [
