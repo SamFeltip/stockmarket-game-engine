@@ -43,9 +43,26 @@ export async function advancePeriod(context: MutationContext, game: Document_<"g
             periodStartRanking: rankings.find((item) => item.id === seat._id)!.ranking });
     }
 
+    const achievementForecasts = players.filter(({ userId }) => userId).map(({ _id: playerId }) =>
+    {
+        const changes = new Map<number, number>();
+        for (const card of insights)
+        {
+            if (card.playerId === playerId && revealKeys.includes(card.stockKey))
+            {
+                changes.set(card.stockKey, (changes.get(card.stockKey) ?? 0) + card.value);
+            }
+        }
+
+        return { playerId, down: [...changes].filter(([, change]) => change < 0).map(([key]) => key),
+            bankrupt: tradingPrices(game, playerId).filter(({ stockKey, value }) => value > 0 && value + (changes.get(stockKey) ?? 0) <= 0)
+                .map(({ stockKey }) => stockKey) };
+    });
+    const unsuspended = game.suspended.length || game.targetedSuspensions?.length
+        ? roundPrices(game.prices, effectiveInsights, stocks, []) : undefined;
     const finished = game.currentPeriod >= game.periodCount;
     await context.db.insert("periodSummaries", { gameId: game._id, period: game.currentPeriod,
-        opening: game.prices, settled: prices, netWorth: settledPlayers.map((seat, index) =>
+        opening: game.prices, settled: prices, achievementForecasts, unsuspended, netWorth: settledPlayers.map((seat, index) =>
         {
             const player = players[index];
             const before = netWorth(player, game);

@@ -1,3 +1,4 @@
+import { techCompanies } from "../shared/tech-companies";
 import data from "../data/tech-daily-closes.json" with { type: "json" };
 import { legacyTechRounds, techMarketStep, techMarketSteps, techMonthsPerPeriod } from "../shared/packs";
 import type { DeckCard } from "../shared/chance-cards";
@@ -19,14 +20,7 @@ const volatilityOrder = data.tickers.map((_, index) =>
     return { index, variance };
 }).sort((a, b) => a.variance - b.variance).map(({ index }) => index);
 
-export const techStocks = [
-    { key: 106, name: "ASML", logo: "asml" },
-    { key: 101, name: "Facebook", logo: "facebook" },
-    { key: 102, name: "Nvidia", logo: "nvidia" },
-    { key: 103, name: "Alibaba", logo: "alibaba" },
-    { key: 104, name: "Apple", logo: "apple" },
-    { key: 105, name: "Netflix", logo: "netflix" },
-].map(({ key, name, logo }, index) => ({
+export const techStocks = techCompanies.map(({ key, name, logo }, index) => ({
     key, name, display: true, variation: volatilityOrder.indexOf(index) + 1, startingValue: 0,
     imagePath: `/static/imgs/stocks/${logo}.png`,
     secondaryImagePath: `/static/imgs/stocks/${logo}_secondary.png`,

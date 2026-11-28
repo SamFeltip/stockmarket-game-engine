@@ -1,10 +1,11 @@
+import { achievementPosition, shareholdersAheadOfOfficers } from "./achievementEvidence";
 import { gameStocks } from "./packRules";
 import type { MutationContext, Document_, Id } from "./model";
 import { members, fail, feedItem, portfolioMove } from "./library";
 import { isCurrent } from "./seats";
 import { finishTurn } from "./commands";
 import { publicIdentity } from "./identity";
-import { rightsEntitlement, rightsIssueOrder, rightsPriceFor, rightsPurchaseError, rightsAvailable } from "../shared/rights-issue";
+import { rightsEntitlement, rightsIssueOrder, rightsPriceFor, rightsPurchaseError, rightsAvailable, maxRightsPurchase } from "../shared/rights-issue";
 import { companyRoles, roleQualification } from "../shared/company-roles";
 import { advanceNpcRights } from "./npcRights";
 import { chanceStockKey } from "../shared/chance-cards";
@@ -54,7 +55,8 @@ export async function activateRightsIssue(context: MutationContext, game: Docume
         period: game.currentPeriod, turn: game.turn, index: 0, offers };
 
     await context.db.insert("gameActions", { gameId: game._id, period: game.currentPeriod, turn: game.turn,
-        actorPlayerId: player._id, action: { kind: "pass" }, rightsIssueId: card._id });
+        actorPlayerId: player._id, action: { kind: "pass" }, rightsIssueId: card._id,
+        rightsStockKey: stock.key, rightsHeld: player.holdings.find(({ stockKey }) => stockKey === stock.key)?.quantity ?? 0 });
     await context.db.patch(card._id, { used: true, resolved: true });
 
     await feedItem(context, game, display.name, `opened a Rights Issue for ${stock.name}`, display.profileRoot, "",
@@ -99,7 +101,8 @@ export async function purchase(context: MutationContext, game: Document_<"games"
     }
 
     const seats = await members(context, game._id);
-    if (quantity > rightsAvailable(seats, issue.stockKey, game.pack))
+    const available = rightsAvailable(seats, issue.stockKey, game.pack);
+    if (quantity > available)
     {
         fail("There aren't enough shares available. Try fewer shares.");
     }
@@ -123,18 +126,27 @@ export async function purchase(context: MutationContext, game: Document_<"games"
             .find((role) => role.playerId === player._id)?.role;
 
         await context.db.patch(player._id, { holdings, ...qualification, cash: updated.cash });
+        const move = portfolioMove(game, player, updated, "rights", issue.turn + (issue.index + 1) / (issue.offers.length + 1));
         // Record the actual purchase price without creating another bargain.
         await context.db.insert("gameActions", { gameId: game._id, period: game.currentPeriod, turn: game.turn,
             actorPlayerId: player._id, action: { kind: "buy", stockKey: issue.stockKey, quantity },
-            unitPrice, rightsIssueId: issue.insightId });
+            unitPrice, rightsIssueId: issue.insightId, achievement: {
+                ...achievementPosition(game, updated), roleAfter,
+                beforeWorth: move.portfolio.before, afterWorth: move.portfolio.after,
+                maxed: quantity === maxRightsPurchase(offer.maximum, player.cash, available, unitPrice),
+                roleLeaders: shareholdersAheadOfOfficers(seats.map((seat) => seat._id === player._id ? updated : seat), issue.stockKey),
+            } });
         await feedItem(context, game, display.name, `bought ${quantity} ${stock.name} shares in the Rights Issue`,
             display.profileRoot, "", { stockKey: issue.stockKey, quantity, roleBefore, roleAfter,
                 bargainRound: Math.floor(game.turn / seats.length) + 1,
-                ...portfolioMove(game, player, updated, "rights", issue.turn + (issue.index + 1) / (issue.offers.length + 1)) });
+                ...move });
     }
     else
     {
-        await feedItem(context, game, display.name, `skipped the ${stock.name} Rights Issue`, display.profileRoot, "grey");
+        const declinedOwn = player._id === issue.actorPlayerId && offer.held > 0;
+
+        await feedItem(context, game, display.name, `skipped the ${stock.name} Rights Issue`, display.profileRoot, "grey",
+            declinedOwn ? { playerId: player._id, stockKey: stock.key, rightsDeclined: true } : {});
     }
 
     const next = { ...issue, index: issue.index + 1,

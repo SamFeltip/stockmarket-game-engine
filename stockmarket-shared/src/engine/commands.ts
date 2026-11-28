@@ -1,3 +1,6 @@
+import { achievementPosition, shareholdersAheadOfOfficers } from "./achievementEvidence";
+import { floorTradeQuantity, sharesAvailable, sharesForCash } from "../shared/rules";
+import { sharesHeld } from "../shared/suspensions";
 import type { MutationContext, Document_, Id } from "./model";
 import { companyRoles, roleQualification, type CompanyRole } from "../shared/company-roles";
 import { bankruptcyBuyoutName, cashCardAward, chanceStockKey, type ChanceKind } from "../shared/chance-cards";
@@ -17,7 +20,7 @@ export async function applyTurn(
         action: Document_<"gameActions">["action"];
     },
     display: { name: string; profileRoot: string },
-): Promise<void>
+)
 {
     let player = (await context.db.get(command.playerId)) ?? fail("Unknown player");
     const game = (await context.db.get(player.gameId)) ?? fail("No game found!");
@@ -47,6 +50,7 @@ export async function applyTurn(
     let roleBefore: CompanyRole | undefined;
     let roleAfter: CompanyRole | undefined;
     let unitPrice: number | undefined;
+    let maxed: boolean | undefined;
     let cashBonus: number | undefined;
     let debentureSale: { stockKey: number; quantity: number; debenturePayout: number; redemptionName?: string } | undefined;
     if (action.kind === "government-loan")
@@ -119,6 +123,10 @@ export async function applyTurn(
 
         roleBefore = companyRoles(players, action.stockKey).find((role) => role.playerId === player._id)?.role;
         unitPrice = market.prices.find((price) => price.stockKey === action.stockKey)!.value;
+        const maximum = action.kind === "buy"
+            ? Math.min(sharesAvailable(players, action.stockKey, game.pack), sharesForCash(player.cash, unitPrice))
+            : sharesHeld(player, action.stockKey);
+        maxed = action.quantity === floorTradeQuantity(maximum);
         const updated = transition(market, action).players.find((seat) => seat.id === player._id)!;
 
         const after = updated.holdings.find((holding) => holding.stockKey === action.stockKey)?.quantity ?? 0;
@@ -133,12 +141,21 @@ export async function applyTurn(
         message = `${action.kind === "buy" ? "bought" : "sold"} ${action.quantity} shares in ${stock.name}`;
     }
 
+    const roleLeaders = "stockKey" in action
+        ? shareholdersAheadOfOfficers(players.map((seat) => seat._id === player._id ? updatedPlayer : seat), action.stockKey)
+        : [];
+    const move = action.kind === "pass" ? undefined : portfolioMove(game, player, updatedPlayer, chanceKind);
+    const position = achievementPosition(game, updatedPlayer);
     await context.db.insert("gameActions", {
         gameId: game._id,
         period: game.currentPeriod,
         turn: game.turn,
         actorPlayerId: player._id,
-        action, unitPrice,
+        action, unitPrice, achievement: {
+            ...position, maxed, roleAfter,
+            beforeWorth: move?.portfolio.before, afterWorth: move?.portfolio.after,
+            roleLeaders: roleLeaders.length ? roleLeaders : undefined,
+        },
     });
     const trade: Partial<Document_<"feed">> = {};
     if (action.kind === "government-loan")
@@ -161,9 +178,11 @@ export async function applyTurn(
     }
 
     await feedItem(context, game, display.name, message, display.profileRoot, "", {
-        ...trade, ...(action.kind !== "pass" && portfolioMove(game, player, updatedPlayer, chanceKind)),
+        ...trade, ...move,
     });
     await finishTurn(context, game, player, players);
+
+    return { game, player: updatedPlayer, cashOnly: position.cashOnly };
 }
 
 /** Consume the initiating bargain only; Rights Issue responses never advance trading. */

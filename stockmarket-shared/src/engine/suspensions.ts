@@ -93,7 +93,10 @@ export async function spendSuspension(context: MutationContext, game: Document_<
     const display = await publicIdentity(context, owner);
 
     await feedItem(context, game, display.name, message, display.profileRoot, "grey", stock
-        ? { stockKey: stock.key, ...portfolioMove(game, owner, owner, "hold") } : {});
+        ? { stockKey: stock.key, suspension: { targeted: targetedSuspensions
+            ? (game.targetedSuspensions?.find(({ stockKey: key }) => key === stock.key)?.playerIds ?? [])
+                .filter((playerId) => playerIds?.includes(playerId)) : undefined },
+          ...portfolioMove(game, owner, owner, "hold") } : {});
 
     return game;
 }

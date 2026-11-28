@@ -7,6 +7,15 @@ import type { CompanyRole } from "../shared/company-roles";
 // Platform-neutral IDs are structurally compatible with the live persistence adapter.
 export type Id<T extends string> = string & { __tableName: T };
 type Prices = { stockKey: number; value: number }[];
+export interface TradeAchievementEvidence {
+    cashOnly?: boolean;
+    allInStock?: number;
+    maxed?: boolean;
+    roleAfter?: CompanyRole;
+    beforeWorth?: number;
+    afterWorth?: number;
+    roleLeaders?: Id<"players">[];
+}
 export interface PortfolioMove {
     turn: number;
     before: number;
@@ -50,11 +59,15 @@ export interface Tables {
     gameActions: { gameId: Id<"games">; period: number; turn: number; actorPlayerId: Id<"players">;
         action: Action | { kind: "government-loan"; insightId: Id<"playerInsights"> }
         | { kind: "debenture"; insightId: Id<"playerInsights">; stockKey: number };
-        unitPrice?: number; rightsIssueId?: Id<"playerInsights"> };
-    periodSummaries: { gameId: Id<"games">; period: number; opening: Prices; settled: Prices; netWorth?: { playerId: Id<"players">; value: number; before?: number; cashChange?: number; stockValues?: number[];
+        unitPrice?: number; rightsIssueId?: Id<"playerInsights">; rightsStockKey?: number; rightsHeld?: number;
+        achievement?: TradeAchievementEvidence };
+    periodSummaries: { achievementForecasts?: { playerId: Id<"players">; down: number[]; bankrupt: number[] }[];
+        unsuspended?: Prices;
+        gameId: Id<"games">; period: number; opening: Prices; settled: Prices; netWorth?: { playerId: Id<"players">; value: number; before?: number; cashChange?: number; stockValues?: number[];
         stockQuotes?: { stockKey: number; before: number; after: number }[] }[] };
     feed: { gameId: Id<"games">; period: number; title: string; message: string; imageRoot: string; colour: string;
         debenturePayout?: number; redemptionName?: string; cashBonus?: number; stockKey?: number; quantity?: number;
+        rightsDeclined?: boolean; suspension?: { targeted?: Id<"players">[] };
         playerId?: Id<"players">; portfolio?: PortfolioMove; roleBefore?: CompanyRole; roleAfter?: CompanyRole; bargainRound?: number; chartPeriod?: number };
 }
 export type Table = keyof Tables;
