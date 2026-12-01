@@ -72,10 +72,13 @@ export async function advancePeriod(context: MutationContext, game: Document_<"g
             let worth = before;
             const stockQuotes = revealKeys.map((stockKey) => ({
                 stockKey, before: openingQuotes.get(stockKey) ?? 0, after: settledQuotes.get(stockKey) ?? 0,
+                quantity: sharesHeld(player, stockKey),
+                frozen: tradingSuspensions.some((suspension) => suspension.stockKey === stockKey
+                    && !suspension.excludedPlayerIds.includes(seat._id)),
             }));
-            const stockValues = stockQuotes.map(({ stockKey, before, after }) =>
+            const stockValues = stockQuotes.map(({ quantity, before, after }) =>
             {
-                worth += sharesHeld(player, stockKey) * (after - before);
+                worth += quantity * (after - before);
                 return worth;
             });
 
