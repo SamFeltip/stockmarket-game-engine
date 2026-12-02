@@ -124,6 +124,56 @@ void test("observations expose own cards but not the full hidden state", async (
     assert.deepEqual(decision!.observation.ownInsights.map((card) => card.id), ids);
 });
 
+void test("competitive suspensions consider every rival ahead and avoid letting a different rival pass", async () => {
+    const env = await GameEnvironment.create({ seed: 33, players: 3 });
+    const turn = (await env.current()).decision!;
+    const [self, leader, challenger] = turn.observation.players;
+    const prices = [{ stockKey: 8, value: 1 }, { stockKey: 12, value: 1 }];
+    const settledPrices = prices.map((price) => ({ ...price, value: 2 }));
+    const decision = {
+        ...turn, phase: "suspension" as const, choices: [8, 12], settledPrices,
+        observation: { ...turn.observation, prices, players: [
+            { ...self, cash: 1000, holdings: [] },
+            { ...leader, cash: 900, holdings: [{ stockKey: 8, quantity: 200 }] },
+            { ...challenger, cash: 800, holdings: [{ stockKey: 12, quantity: 110 }] },
+        ] },
+    };
+
+    const choose = (input: typeof decision) => npcAction(input, { personality: "jane" }, emptyMemory(), "").action;
+    assert.deepEqual(choose(decision), { kind: "suspend", stockKey: 12 });
+    assert.deepEqual(choose({
+        ...decision, observation: { ...decision.observation, players: [
+            { ...self, cash: 800, holdings: [{ stockKey: 12, quantity: 100 }] },
+            { ...leader, cash: 630, holdings: [{ stockKey: 12, quantity: 200 }] },
+            { ...challenger, cash: 950, holdings: [] },
+        ] },
+    }), { kind: "suspend", stockKey: undefined });
+});
+
+void test("Jamie targets players ahead unless he can save at least 5% of his projected net worth", async () => {
+    const env = await GameEnvironment.create({ seed: 33, players: 4 });
+    const turn = (await env.current()).decision!;
+    const [self, leader, trailing, otherLeader] = turn.observation.players;
+    const prices = [{ stockKey: 8, value: 2 }, { stockKey: 12, value: 1 }];
+    const settledPrices = [{ stockKey: 8, value: 1 }, { stockKey: 12, value: 2 }];
+    for (const pack of ["classic", "frantic"] as const) {
+        const choose = (quantity: number) => npcAction({
+            ...turn, phase: "suspension", choices: [8, 12], settledPrices,
+            observation: { ...turn.observation, pack, prices, players: [
+                { ...self, cash: 1000, holdings: [{ stockKey: 8, quantity }] },
+                { ...leader, cash: 1000, holdings: [{ stockKey: 12, quantity: 120 }] },
+                { ...trailing, cash: 500, holdings: [{ stockKey: 12, quantity: 200 }] },
+                { ...otherLeader, cash: 1100, holdings: [{ stockKey: 12, quantity: 60 }] },
+            ] },
+        }, { personality: "jamie" }, emptyMemory(), "").action;
+
+        assert.deepEqual(choose(25), pack === "classic" ? { kind: "suspend", stockKey: 12 }
+            : { kind: "suspend", stockKey: 12, playerIds: [leader.id, otherLeader.id] });
+        assert.deepEqual(choose(150), pack === "classic" ? { kind: "suspend", stockKey: 8 }
+            : { kind: "suspend", stockKey: 8, playerIds: [self.id] });
+    }
+});
+
 void test("invalid configurations fail before a game starts", async () => {
     for (const config of [{ seed: 1, players: 1 }, { seed: 1, periods: 2 }, { seed: NaN }]) {
         await assert.rejects(GameEnvironment.create(config));
