@@ -57,8 +57,9 @@ for (const [matchup, opponents] of Object.entries(matchups)) {
                 const view = result.decision;
                 const profile: NpcProfile = { personality: assignments.get(view.playerId)! };
                 const before = performance.now();
+                // Keep the deal seed out of the policy inputs.
                 const selected = npcAction(view, profile, memories.get(view.playerId) ?? emptyMemory(),
-                    `Jamie:policy:${seed}:${view.observation.period}:${view.observation.turn}:${view.playerId}`);
+                    `Jamie:policy:${view.observation.period}:${view.observation.turn}:${view.playerId}`);
                 if (view.playerId === focus && view.phase === "trading") {
                     decisions.push(performance.now() - before);
                     trades++;
