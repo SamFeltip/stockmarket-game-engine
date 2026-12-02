@@ -75,8 +75,8 @@ export function roundCash(player: { _id: string; cash: number }, insights: Insig
     return Math.max(0, player.cash + legacyAdjustment + adjustment);
 }
 
-export function portfolioWorth(player: { cash: number; holdings: { stockKey: number; quantity: number }[] },
-    prices: Price[])
+export function portfolioWorth(player: { cash: number; holdings: readonly { stockKey: number; quantity: number }[] },
+    prices: readonly Price[])
 {
     return player.cash + player.holdings.reduce((total, holding) => total + holding.quantity
       * (prices.find((price) => price.stockKey === holding.stockKey)?.value ?? 0), 0);

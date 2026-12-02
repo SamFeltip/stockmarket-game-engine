@@ -7,12 +7,12 @@ import type { NpcMemory } from "../src/index";
 // Hash the contents of every private decision view, action, returned memory and reason, plus final rewards.
 // Normalize database IDs and object key order so setup inserts and object construction order do not affect the comparison.
 const baselines = [
-    { seed: 42, players: 6, periods: 6, pack: "classic", offset: 0, steps: 126, hash: "e25d114ba4ab0b4a85a6ddc6372ec9711c4145f02c1dcb7aa7e55167110ea81f" },
-    { seed: 718, players: 6, periods: 10, pack: "classic", offset: 3, steps: 208, hash: "32fc4a3fcabbcbfdef86e9100de2f793d1353a97a13e39eb998038006e8da2e2" },
-    { seed: 31, players: 6, periods: 6, pack: "frantic", offset: 0, steps: 179, hash: "fad287cdcbe5f97665f70d493b151704d0b20e0d490b9125aae45c6abc0a2fe1" },
-    { seed: 34, players: 6, periods: 7, pack: "frantic", offset: 3, steps: 194, hash: "4aa732e0cf9b1aa3bfe48244294473b4e3eaf204d3a8806a810e58331bbc0100" },
-    { seed: 72, players: 6, periods: 6, pack: "tech", offset: 0, steps: 128, hash: "56c62a43a03679c92cab19f4e8dc0c816a7b018688c0e54cbed189263f52be59" },
-    { seed: 88, players: 6, periods: 8, pack: "tech", offset: 3, steps: 195, hash: "51681bf5d09580cfceb12bc3b3c029e7277cd8fa8c5df47412ae76a8721f076f" },
+    { seed: 42, players: 6, periods: 6, pack: "classic", offset: 0, steps: 126, hash: "06bd5b8379808597bd55747572b6e7c3419527701c8fb6f3e0f816563602ce43" },
+    { seed: 718, players: 6, periods: 10, pack: "classic", offset: 3, steps: 208, hash: "8b108e3c179967a771f73c5813edc1ff9adb62af670a02685703f36328cb81ac" },
+    { seed: 31, players: 6, periods: 6, pack: "frantic", offset: 0, steps: 179, hash: "55514ee00dbb2ee0b3cf17da408129e3546c934728c2048c252fe6df293bdeb9" },
+    { seed: 34, players: 6, periods: 7, pack: "frantic", offset: 3, steps: 193, hash: "4dabff0d428aea36e5973c97dbfb02fb07b723cc15b22354c2dbab644497fbcb" },
+    { seed: 72, players: 6, periods: 6, pack: "tech", offset: 0, steps: 135, hash: "987e04b184e1b1135aae91d7a48b36c724716711d889dc510bc41c000b92271c" },
+    { seed: 88, players: 6, periods: 8, pack: "tech", offset: 3, steps: 199, hash: "b8987e6cc2966cfbdb6517207c4202daf78b1dc9cabdfe6b98d745ded587afd7" },
 ] as const;
 const profiles = [
     { personality: "frankie" },

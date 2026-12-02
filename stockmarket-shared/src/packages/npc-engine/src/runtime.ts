@@ -1,16 +1,17 @@
-import type { Decision, Holding, NpcAction, NpcMemory, NpcObservation, NpcProfile, ReasonCode, StockPrice } from "../../game-contracts/src";
+import type { Decision, Holding, NpcAction, NpcMemory, NpcObservation, NpcProfile, PublicSeat, ReasonCode, StockPrice } from "../../game-contracts/src";
 import { decide, emptyMemory, isLegalProposal } from "./index";
 import { engineVersion, tuningVersion } from "./limits";
 import { roster } from "./roster";
 import { random, shuffled } from "./random";
-import { rightsPurchase, suspensionChoice } from "./chance";
+import { competitiveSuspensionChoice, jamieSuspensionChoice, rightsPurchase, suspensionChoice } from "./chance";
 
 type TradingInput = { readonly phase: "trading"; readonly observation: NpcObservation };
 type RightsInput = { readonly phase: "rights"; readonly price: number; readonly maximum: number;
     readonly cash: number; readonly available: number; readonly issuePrice?: number };
 type SuspensionInput = { readonly phase: "suspension" | "hold-stock"; readonly holdings: readonly Holding[];
     readonly opening: readonly StockPrice[]; readonly settled: readonly StockPrice[];
-    readonly suspended: readonly number[] };
+    readonly suspended: readonly number[]; readonly standings?: { readonly selfId: string;
+        readonly players: readonly Pick<PublicSeat, "id" | "cash" | "holdings">[] } };
 export type NpcActionInput = TradingInput | RightsInput | SuspensionInput;
 type RightsAction = { kind: "rights-response"; quantity: number };
 type SuspensionAction = { kind: "suspend" | "hold-stock"; stockKey?: number };
@@ -21,7 +22,7 @@ interface ActionDecision<A = NpcPolicyAction> {
 
 export function chooseNpcAction(input: TradingInput, profile: NpcProfile, memory: NpcMemory, seed: string): Decision;
 export function chooseNpcAction(input: RightsInput): ActionDecision<RightsAction>;
-export function chooseNpcAction(input: SuspensionInput): ActionDecision<SuspensionAction>;
+export function chooseNpcAction(input: SuspensionInput, profile?: NpcProfile): ActionDecision<SuspensionAction>;
 export function chooseNpcAction(input: NpcActionInput, profile: NpcProfile, memory: NpcMemory, seed: string): ActionDecision;
 /** The same phase-specific policy is used by live play and headless opponents. */
 export function chooseNpcAction(input: NpcActionInput, profile?: NpcProfile,
@@ -34,8 +35,16 @@ export function chooseNpcAction(input: NpcActionInput, profile?: NpcProfile,
         return { action: { kind: "rights-response",
             quantity: rightsPurchase(input.price, input.maximum, input.cash, input.available, input.issuePrice) }, nextMemory: memory };
     }
-    return { action: { kind: input.phase === "suspension" ? "suspend" : "hold-stock",
-        stockKey: suspensionChoice(input.holdings, input.opening, input.settled, input.suspended) }, nextMemory: memory };
+    const { phase, holdings, opening, settled, suspended, standings } = input;
+    let stockKey = suspensionChoice(holdings, opening, settled, suspended);
+    if (phase === "suspension" && standings) {
+        if (profile?.personality === "jamie") {
+            stockKey = jamieSuspensionChoice(stockKey, standings, opening, settled, suspended);
+        } else if (stockKey === undefined && (profile?.personality === "jane" || profile?.personality === "sophie")) {
+            stockKey = competitiveSuspensionChoice(standings.selfId, standings.players, opening, settled, suspended);
+        }
+    }
+    return { action: { kind: phase === "suspension" ? "suspend" : "hold-stock", stockKey }, nextMemory: memory };
 }
 
 /** Persistence envelope. Hosts store these fields without interpreting policy memory. */

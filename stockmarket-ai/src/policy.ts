@@ -17,15 +17,17 @@ export function npcAction(decision: AgentDecision, profile: NpcProfile, memory: 
         return chooseNpcAction({ phase: "rights", price, maximum: decision.maximum,
             cash: self.cash, available: decision.available, issuePrice: decision.unitPrice }, profile, memory, seed);
     }
-    if (decision.phase === "suspension" && decision.observation.pack === "frantic") {
-        const { selfId, players, prices, period, finalPeriod } = decision.observation;
-        const choice = period < finalPeriod ? targetedSuspensionChoice({ selfId, players, opening: decision.opening ?? prices,
-            settled: decision.settledPrices, suspended: prices.filter(({ stockKey }) => !decision.choices.includes(stockKey))
-                .map(({ stockKey }) => stockKey), targeted: decision.targeted }) : undefined;
+    const { selfId, players, prices, period, finalPeriod, pack } = decision.observation;
+    const standings = { selfId, players: players.map((player) =>
+        ({ ...player, cash: decision.settledCash?.[player.id] ?? player.cash })) };
+    const suspended = prices.filter(({ stockKey }) => !decision.choices.includes(stockKey)).map(({ stockKey }) => stockKey);
+    if (decision.phase === "suspension" && pack === "frantic") {
+        const choice = period < finalPeriod ? targetedSuspensionChoice({
+            ...standings, personality: profile.personality, opening: decision.opening ?? prices,
+            settled: decision.settledPrices, suspended, targeted: decision.targeted,
+        }) : undefined;
         return { action: { kind: "suspend", stockKey: choice?.stockKey, playerIds: choice?.playerIds }, nextMemory: memory };
     }
-    return chooseNpcAction({ phase: decision.phase, holdings: self.holdings,
-        opening: decision.observation.prices, settled: decision.settledPrices,
-        suspended: decision.observation.prices.filter((price) => !decision.choices.includes(price.stockKey))
-            .map((price) => price.stockKey) }, profile, memory, seed);
+    return chooseNpcAction({ phase: decision.phase, holdings: self.holdings, standings,
+        opening: prices, settled: decision.settledPrices, suspended }, profile, memory, seed);
 }

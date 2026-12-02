@@ -15,7 +15,7 @@ import { publicSeats } from "../../stockmarket-shared/src/engine/legalActions";
 import { pendingSuspensions, type TargetedSuspension } from "../../stockmarket-shared/src/shared/suspensions";
 import { debentureInHand, isStockRedemptionCard } from "../../stockmarket-shared/src/shared/debenture";
 import { rightsAvailable, rightsPriceFor } from "../../stockmarket-shared/src/shared/rights-issue";
-import { roundPrices, portfolioWorth } from "../../stockmarket-shared/src/shared/settlement";
+import { roundCash, roundPrices, portfolioWorth } from "../../stockmarket-shared/src/shared/settlement";
 import { MemoryStore } from "./store";
 import type { StoreSnapshot } from "./store";
 import { SeededRandom } from "./random";
@@ -32,6 +32,7 @@ export type AgentDecision =
     | (View & { phase: "trading" })
     | (View & { phase: "rights"; maximum: number; available: number; unitPrice: number; stockKey: number; marketPrice?: number })
     | (View & { phase: "suspension" | "hold-stock"; choices: number[]; settledPrices: { stockKey: number; value: number }[];
+        settledCash?: Readonly<Record<string, number>>;
         targeted?: readonly TargetedSuspension[]; opening?: readonly { stockKey: number; value: number }[] });
 export interface StepResult {
     decision: AgentDecision | null;
@@ -172,6 +173,8 @@ export class GameEnvironment {
                 return { ...view, phase, choices: stocks.filter((stock) => stock.display
                     && (phase === "hold-stock" || !game.suspended.includes(stock.key))).map((stock) => stock.key),
                     settledPrices: roundPrices(game.prices, settlementInsights(game, insights, players, stocks), stocks, game.suspended),
+                    ...(phase === "suspension" && { settledCash: Object.fromEntries(players.map((seat) =>
+                        [seat._id, roundCash(seat, insights, stocks)])) }),
                     ...(game.pack === "frantic" && { opening: game.prices, targeted: game.targetedSuspensions }) };
             }
             return { ...view, phase: "trading" };
